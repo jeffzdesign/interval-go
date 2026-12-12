@@ -1,0 +1,128 @@
+.learn-view {
+  min-height:calc(100svh - 68px);
+  display:grid;
+  align-items:center;
+  padding:22px 0;
+}
+.learn-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);
+  align-items:center;
+  width:100%;
+  max-width:1160px;
+  margin-inline:auto;
+  gap:clamp(32px,5vw,80px);
+}
+.learn-stage {
+  min-width:0;
+  justify-self:center;
+  width:min(100%,max(390px,calc(100svh - 126px)));
+}
+.learn-stage .board-wrap {position:relative}
+.learn-marks {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.learn-panel {
+  --space:clamp(18px,2.7vh,29px);
+  padding:clamp(22px,2.3vw,34px);
+  background:var(--panel,#fcf9f3);
+  border:1px solid var(--line);
+  border-radius:var(--paper-radius);
+  box-shadow:var(--shadow,0 8px 22px #59482723);
+  font-family:var(--sans);
+}
+.learn-panel .learn-icon {
+  width:1.2em;height:1.2em;
+  stroke:currentColor;fill:none;
+  stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;
+  flex-shrink:0;
+}
+.learn-panel button, .learn-panel h2, .learn-label, .learn-progress span {
+  display:flex;align-items:center;gap:9px;
+}
+.learn-panel button, .learn-progress span {justify-content:center}
+.learn-switch, .learn-playback, .learn-count, .learn-progress {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0;
+}
+.learn-count,.learn-progress {grid-template-columns:repeat(3,minmax(0,1fr))}
+.learn-switch button, .learn-playback button, .learn-count button {
+  min-height:45px;
+  font:500 15px/1.35 var(--sans);
+  padding:6px;
+  border:1px solid #999f91;
+  border-radius:0;
+  position:relative;
+}
+.learn-panel button:focus-visible {z-index:1}
+.learn-panel :is(.learn-switch,.learn-playback,.learn-count) button + button {margin-left:-1px}
+.learn-panel :is(.learn-switch,.learn-playback,.learn-count) button:first-child {border-radius:var(--radius) 0 0 var(--radius)}
+.learn-panel :is(.learn-switch,.learn-playback,.learn-count) button:last-child {border-radius:0 var(--radius) var(--radius) 0}
+.learn-panel :is(.learn-switch,.learn-playback,.learn-count) button[aria-pressed="false"]:hover {background:#e8ebdf}
+.learn-panel :is(.learn-switch,.learn-playback,.learn-count) button[aria-pressed="true"] {
+  background:var(--accent);color:#fff;border-color:var(--accent);z-index:1;
+}
+.learn-panel .learn-count button.is-off[aria-pressed="true"] {background:#f8e2d7;border-color:#9a4a30;color:#8a391e}
+.learn-intro {margin-top:var(--space)}
+.learn-intro h1 {font:var(--heading);letter-spacing:-.018em;color:var(--ink)}
+.learn-label {margin-top:12px;font:500 15px/1.4 var(--sans)}
+.learn-label .mini-stone {width:1em;height:1em;box-shadow:0 2px 3px #0003;flex-shrink:0}
+.learn-badge {margin-left:auto;font-size:.9em;color:var(--muted);white-space:nowrap}
+.learn-panel p {font:400 16px/1.5 var(--sans);color:var(--muted);margin-top:10px}
+.learn-intro p {color:var(--ink);margin-top:16px}
+.learn-feedback {border-top:1px solid var(--line);margin-top:var(--space);padding-top:var(--space)}
+.learn-feedback h2 {font:600 17px/1.35 var(--sans)}
+.learn-feedback.solved h2 {color:var(--accent)}
+.learn-feedback.solved h2 .learn-icon {border-radius:50%;background:var(--accent);color:white;padding:4px;stroke-width:2.5}
+.learn-feedback.miss h2, .learn-feedback .learn-error {color:#92401f}
+.learn-feedback .learn-error {margin:0 0 10px;font-size:15px}
+.learn-count, .learn-progress, .learn-playback {margin-top:16px}
+.learn-count button {font-size:16px}
+.learn-count .learn-icon {width:18px;height:18px}
+.learn-progress {gap:5px}
+.learn-progress button {padding:7px 3px;font-size:15px;gap:6px;color:var(--muted);min-height:42px;border-radius:7px}
+.learn-progress button:hover {background:#ebeee3}
+.learn-progress button[aria-pressed="true"] {background:#e0e9dc;color:var(--accent);font-weight:600}
+.learn-progress span {border:1px solid currentColor;border-radius:50%;height:1.55em;width:1.55em;font:500 14px var(--sans)}
+.learn-progress .done span {background:var(--accent);color:#fff;border-color:var(--accent)}
+.learn-progress .learn-icon {width:1em;height:1em;stroke-width:2.5}
+.learn-actions {display:flex;gap:12px;margin-top:var(--space)}
+.learn-actions button {font:var(--action);min-height:46px;padding:9px 15px;border-radius:var(--radius)}
+.learn-actions .primary {flex:1}
+.learn-actions .secondary {font-weight:500}
+.learn-panel .learn-switch{display:flex;gap:26px;border-bottom:1px solid var(--line)}
+.learn-panel .learn-switch button[aria-pressed]{min-height:40px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:0 0 12px;gap:6px}
+.learn-panel .learn-switch button[aria-pressed="true"]{border-color:var(--accent);font-weight:600;color:var(--accent)}
+.learn-panel .learn-switch button[aria-pressed="false"]:hover{background:transparent;color:var(--accent)}
+.learn-panel .learn-switch .learn-icon{display:none}
+@media (max-width:1040px) {
+  .learn-panel {padding:20px}
+  .learn-switch button, .learn-progress button {gap:5px;font-size:15px}
+  .learn-progress button {font-size:14px}
+}
+@media (max-width:820px) {
+  .learn-view {min-height:0;padding:12px 0 24px}
+  .learn-layout {max-width:530px;grid-template-columns:minmax(0,1fr);gap:14px}
+  .learn-stage {width:min(100%,max(295px,43svh))}
+  .learn-panel {--space:12px;padding:16px 18px;border-radius:var(--paper-radius)}
+  .learn-intro h1 {font-size:23px}
+  .learn-label {font-size:16px;margin-top:6px}
+  .learn-panel p {font-size:14px;margin-top:6px;line-height:1.36}
+  .learn-feedback h2 {font-size:17px}
+  .learn-count, .learn-progress, .learn-playback {margin-top:10px}
+  .learn-switch button, .learn-count button, .learn-playback button {min-height:40px}
+  .learn-count button {font-size:18px}
+  .learn-actions button {font-size:15px;padding:8px 12px;min-height:44px}
+  .learn-progress button {min-height:38px;font-size:13px}
+  .learn-progress span {font-size:13px}
+}
+@media (max-width:390px) {
+  .learn-panel {padding:14px}
+  .learn-switch button {font-size:14px}
+  .learn-actions {gap:8px}
+  .learn-actions button {font-size:15px;padding:6px}
+  .learn-label {font-size:15px}
+}
+@media (max-width:358px) {
+  .learn-switch .learn-icon, .learn-actions .learn-icon {display:none}
+  .learn-progress button {font-size:12px;gap:3px}
+}

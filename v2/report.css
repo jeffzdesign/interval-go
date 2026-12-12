@@ -1,0 +1,113 @@
+#interval-report {
+  --report-paper:#fffefa;
+  width:min(830px, calc(100vw - 32px));
+  max-width:none;
+  max-height:92vh;
+  max-height:92dvh;
+  border:0;
+  padding:0;
+  background:var(--report-paper);
+  overscroll-behavior:contain;
+}
+.report-controls, .report-mast, .report-meta {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+.report-controls {
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:12px 26px;
+  border-bottom:1px solid var(--line);
+  background:var(--bg);
+}
+.report-controls button {min-height:42px;font-size:14px}
+.report-controls .primary {padding:8px 16px}
+.report-sheet {
+  --secondary-ink:#595f56;
+  --report-rule:#c9cec2;
+  padding:clamp(18px,5vw,54px);
+  font:14px/1.45 var(--sans);
+  font-variant-numeric:tabular-nums;
+  color:#21281e;
+  overflow-wrap:anywhere;
+}
+.report-mast {
+  padding:0 0 .85em;
+  border-bottom:2px solid var(--accent);
+  font-size:.93em;
+  color:var(--accent);
+}
+.report-brand {font:600 1.1em var(--sans);letter-spacing:.17em}
+.report-sheet h1 {
+  font:600 2.1em/1.2 var(--sans);
+  margin:.65em 0 .32em;
+  letter-spacing:-.02em;
+}
+.report-meta {justify-content:start;flex-wrap:wrap;gap:.35em 1em;font-size:.95em}
+.report-meta time {font-weight:600}
+.report-sub,.report-foot,.report-pending {color:var(--secondary-ink)}
+.report-sub {margin:.65em 0 0;font-size:.92em}
+.report-sheet table {
+  border-collapse:collapse;
+  table-layout:fixed;
+  width:100%;
+  margin-top:1.85em;
+  font-size:1em;
+}
+.report-sheet caption {
+  font:600 1.3em/1.3 var(--sans);
+  text-align:left;
+  padding:0 0 .45em;
+  border-bottom:1px solid var(--accent);
+}
+.report-sheet caption small {float:right;font:400 .62em/2 var(--sans);color:var(--secondary-ink)}
+.report-sheet :is(td,th) {
+  padding:.65em .48em;
+  border-bottom:1px solid var(--report-rule);
+  font-weight:400;
+  text-align:left;
+}
+.report-sheet thead th {font-size:.9em;background:#edf0e8;color:var(--secondary-ink)}
+.report-matches thead th:first-child {width:21%}
+.report-matches tbody td:last-child, .report-standings tbody td:last-child {font-weight:600}
+.report-matches td[colspan] {font-style:italic}
+.report-standings thead th:nth-child(2) {width:48%}
+.report-standings :is(td,th):not(:nth-child(2)) {text-align:center}
+.report-sign {
+  display:grid;
+  grid-template-columns:1.5fr 1fr;
+  gap:3em;
+  margin-top:4.5em;
+  color:var(--secondary-ink);
+  font-size:.9em;
+}
+.report-sign span {padding-top:.5em;border-top:1px solid #848c7c}
+.report-foot {margin-top:1.8em;font-size:.86em}
+.report-print {display:none}
+@media screen and (max-width:560px) {
+  #interval-report {width:calc(100% - 12px);max-height:96dvh}
+  .report-controls {padding:8px 14px}
+  .report-controls button {font-size:13px}
+  .report-sheet {padding:20px 13px;font-size:13px}
+  .report-sheet h1 {font-size:2em}
+  .report-mast {font-size:11px;gap:7px}
+  .report-sheet caption {font-size:1.36em}
+  .report-sheet :is(td,th) {padding:.56em .2em}
+  .report-standings thead th:nth-child(2) {width:41%}
+  .report-sign {gap:2em}
+}
+@media print {
+  @page interval-results {size:A4 portrait;margin:14mm}
+  body.report-open {page:interval-results;background:#fff;margin:0;padding:0}
+  body.report-open > :not(.report-print), #interval-report::backdrop {display:none!important}
+  .report-print {display:block;padding:0;font:10pt/1.28 var(--sans)}
+  .report-print h1 {font-size:20pt;margin:.45em 0 .25em}
+  .report-print table {margin-top:5mm}
+  .report-print :is(th,td) {padding:.43em .4em}
+  .report-print :is(tr,.report-sign) {break-inside:avoid}
+  .report-print .report-sign {margin-top:13mm}
+  .report-print .report-foot {margin-top:3mm}
+}
