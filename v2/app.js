@@ -19,13 +19,27 @@
   let feature=null, preset='classic', custom=false, comparePlayed=false, replayAt=0, archive=null, saveOK=true;
   const activeKey='interval-local-game-v2', reviewKey='interval-last-result-v2';
   const resumable=()=>game&&game.phase!=='finished'&&(game.moves.length||game.config.setup?.length||game.clock);
+  // Ordinary, randomized and terrain games are exclusive. Retain the last
+  // shuffled stones and the edited board when previewing a different option.
+  let lastBoard=null, classicOpening=null;
   function setPreset(key) {
-    if(config.setup)classicOpening=config.setup;
-    const size=custom?9:config.size;
-    config={...O.preset(key,size),komi:config.komi};
-    if(key==='classic'&&size===9&&classicOpening)config.setup=classicOpening;
-    preset=key;
+    const {komi,size,setup}=config;
+    if(setup)classicOpening=setup;
+    if(custom||preset!=='classic')lastBoard={config,preset,custom};
+    if(key==='board'){
+      if(lastBoard){
+        ({preset,custom}=lastBoard);
+        config={...lastBoard.config,komi};
+        return;
+      }
+      key='center';
+    }
+    const random=key==='random';
+    preset=random?'classic':key;
     custom=false;
+    const n=random||![9,13,19].includes(size)?9:size;
+    config={...O.preset(preset,n),komi};
+    if(random)config.setup=classicOpening||O.random();
   }
   const glyphs={
     menu:'<circle cx="12" cy="7" r="5"/><circle cx="6.5" cy="16" r="5" fill="var(--panel)"/><circle cx="17.5" cy="16" r="5" fill="currentColor"/>',
@@ -59,36 +73,47 @@
      ${btn(L('zh','en'),glyph('globe')+L('中文','EN'),'localize','title="'+L('切换至中文','Switch to English')+'"')}</div></header>`;
   }
   function previewBoard(){return B.render(config,{board:E.create(config).board,lang});}
-  let classicOpening=null;
   function choice(id,title,items,current,ico){
     return `<label class="choice">${glyph(ico)}<span>${title}</span><select id="${id}" aria-label="${title}">${items.map(([n,word])=>`<option value="${n}" ${current===n?'selected':''}>${word}</option>`).join('')}</select>${glyph('down')}</label>`;
   }
   function menu(){
     const random=!!config.setup?.length;
-    const fixed=!custom&&preset!=='classic';
-    const center=preset==='center'&&!custom?B.coordinate((config.size**2-1)/2,config.size):'';
-    const options=[['classic',L('Classic','经典')],['center',L('Mountain','孤峰')],['river',L('River','双溪')]];
-    const rows=options.map(([key,label])=>{
-      const selected=!custom&&key===preset;
-      return btn('preset',`<span class="art ${key}">${selected?'<i>'+glyph('check')+'</i>':''}</span><span>${label}</span>`,'pick',`data-value="${key}" aria-pressed="${selected}"`);
-    }).join('');
+    const terrain=custom||preset!=='classic';
+    const center=B.coordinate(Math.floor(config.size**2/2),config.size);
+    const mode=terrain?'board':random?'random':'classic';
+    const options=[
+      ['classic',L('Standard','普通开局'),L('Start with an empty board.','从空棋盘开始。'),'empty'],
+      ['random',L('Random opening','随机开局'),L('Shuffle four starting stones on 9 × 9.','在 9 路棋盘上随机摆放黑白各两子。'),'classic'],
+      ['board',L('Custom board','自定义棋盘'),L('Terrain blocks points and connections.','地形会封住交点、截断连线。'),terrain&&preset==='river'?'river':'center']
+    ];
+    const rows=options.map(([key,label,detail,art])=>btn('preset',
+      `<span class="art ${art}" aria-hidden="true"></span><span class="mode-copy"><strong>${label}</strong><small>${detail}</small></span><span class="mode-radio" aria-hidden="true"></span>`,
+      'mode-choice',`data-value="${key}" aria-pressed="${mode===key}"`)).join('');
+    const layouts=terrain?`<div class="board-options">
+      <div class="segments terrain-options" role="group" aria-label="${L('Board layout','棋盘布局')}">
+      ${[['center',L('Mountain','孤峰')],['river',L('River','双溪')]].map(([key,label])=>{
+        const selected=!custom&&key===preset;
+        return btn('preset',label,selected?'selected':'',`data-value="${key}" aria-pressed="${selected}"`);
+      }).join('')}</div>
+      <p class="layout-info">${custom?(config.mode==='triangle'?t('betaNote'):L('Use the board editor to draw or move terrain.','用棋盘编辑器绘制或移动地形。')):preset==='center'?L(`The mountain blocks ${center}. It gives no liberties.`,`孤峰封住天元 ${center}，不提供气。`):L('Stones cannot connect across the rivers.','溪流两侧的棋子无法跨河相连。')}</p>
+      </div>`:'';
     const sizes=`<div class="selection"><div class="fieldname">${t('size')}</div>
       <div class="segments sizes" role="group" aria-label="${t('size')}">${[9,13,19].map(n=>btn('size',n+' × '+n,!custom&&config.size===n?'selected':'',`data-value="${n}" aria-pressed="${!custom&&config.size===n}"`)).join('')}
-      ${btn('more',L('Custom','自定义'),custom?'selected':'','aria-pressed="'+custom+'"')}</div></div>`;
+      ${btn('more',L('Other','其他路数'),custom?'selected':'','aria-pressed="'+custom+'"')}</div></div>`;
     const advanced=`<div class="variant-row"><div class="segments variant">${['custom','triangle'].map(k=>btn('variant',k==='custom'?L('Square','方形'):L('Triangle','三角形'),config.mode===k?'selected':'','data-value="'+k+'"')).join('')}</div>
         <label>${L('Lines','路数')} <input id="custom-size" type="number" min="5" max="25" step="1" value="${config.size}"></label></div>`;
-    const opening=config.mode==='classic'&&config.size===9?
-      btn('opening',`<span><strong>${L('Random opening','随机开局')}</strong><small>${random?L('Four mirrored stones','黑白各两子，左右对称'):L('Start with an empty board','从空棋盘开始')}</small></span><span class="switch-track"></span>`,'random-toggle',`role="switch" aria-checked="${random}"`):
-      `<p class="layout-info">${custom?(config.mode==='triangle'?t('betaNote'):L('Use the editor to add terrain or change colors.','进入编辑器添加地形或修改颜色。')):fixed?(preset==='center'?L(`The mountain blocks ${center}. It gives no liberties.`,`山峰封住天元 ${center}，不提供气。`):L('Stones cannot connect across the rivers.','溪流两侧的棋子无法跨河相连。')):L('Choose Classic 9 × 9 to try a random opening.','选择经典 9 路棋盘可体验随机开局。')}</p>`;
     const reload=resumable();
     return `<main class="quick">
       <section class="preview-area" aria-label="${t('preview')}"><div id="preview-board" class="board-wrap">${previewBoard()}</div>
       <div class="preview-caption">${random?btn('shuffle',glyph('shuffle')+L('Shuffle opening','更换开局'),'shuffle-button'):`<span>${config.size} × ${config.size} · ${E.topology(config).active.filter(Boolean).length} ${t('activePoints')}</span>`}</div></section>
       <section class="setup panel">
        <div class="title-block"><h1>${L('Quick game','快速对弈')}</h1><p>${L('Two players, one device','本机双人对弈')}</p></div>
-       <div class="layouts"><div class="fieldname">${L('Board layout','棋盘布局')}${btn('editor',glyph('write')+t('editor'),'inline-link')}</div>
-       <div class="picks">${rows}</div></div>
-       ${sizes}${custom?advanced:''}${opening}
+       <section class="customization" aria-labelledby="customization-title">
+         <div class="fieldname"><h2 id="customization-title">${L('Customization','自定义')}</h2>${btn('editor',glyph('write')+t('editor'),'inline-link')}</div>
+         <div class="mode-list" role="group" aria-labelledby="customization-title">${rows}</div>
+         ${layouts}
+       </section>
+       ${sizes}${custom?advanced:''}
        <div class="preferences">
        ${choice('time-control',L('Time','每方用时'),C.choices.map(n=>[n,n?n+L(' min each',' 分钟'):L('Untimed','不限时')]),minutes,'clock')}
        ${choice('komi',L('Komi','白棋贴目'),[0,5.5,6.5,7.5].map(n=>[n,n+L(' points',' 目')]),config.komi,'komi')}
@@ -119,10 +144,10 @@
       config={...O.preset(preset,n),komi:config.komi};
       render();return;
     }
-    if(!custom&&config.size===9)classicOpening=config.setup||null;
+    if(config.size===n)return;
+    if(config.setup)classicOpening=config.setup;
     delete config.setup;
     config.size=n;
-    if(!custom&&n===9&&classicOpening)config.setup=classicOpening;
     clamp();render();
   }
   function compareView(){
@@ -341,8 +366,10 @@
       case 'review':sampleGame=null;reviewGame=archive;replayAt=reviewGame.moves.length;go('review');break;
       case 'playback':playReplay();break;
       case 'seek':stopReplay();replayAt=Number(value);render();break;
-      case 'preset':if(custom||preset!==value)setPreset(value);render();break;
-      case 'opening':if(config.setup){delete config.setup;classicOpening=null;}else config.setup=O.random();render();break;
+      case 'preset':
+        setPreset(value);render();
+        app.querySelector(`[data-action="preset"][data-value="${value}"]`)?.focus({preventScroll:true});
+        break;
       case 'shuffle':config.setup=O.random(config.setup);render();break;
       case 'more':
         if(custom)setPreset('classic');
@@ -352,6 +379,7 @@
       case 'editor':{
         const layout={...config};delete layout.setup;
         editor=GoEditor.create({config:layout,lang,notify:toast,onApply(next){
+          if(config.setup)classicOpening=config.setup;
           custom=true;config=next;delete config.setup;go('menu');toast(t('editorReady'));
         }});
         screen='editor';render();window.scrollTo(0,0);break;
