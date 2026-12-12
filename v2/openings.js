@@ -25,21 +25,27 @@
     }
   }
 
-  // Choose one black stone in each half. Reflect through column E for white.
-  // Rows and columns are zero-based, with spacing for a liberty in every direction.
-  const columns = [2,3,5,6];
-  const targets = rows => rows.flatMap(row => columns.map(col => row*9 + col));
-  const pairs = targets([2,3]).flatMap(a => targets([5,6]).map(b => [a,b]));
+  // Pick one black stone in each half, then mirror both horizontally.
+  // Leave the middle line (two lines on even boards) and the edges clear.
+  function random(previousSetup, size=9) {
+    if(!Number.isInteger(size)||size<5||size>25)throw Error('Invalid size');
+    const margin=Math.min(3,Math.floor(size/4));
+    const half=Array.from({length:Math.floor((size-1)/2)-margin},(_,i)=>i+margin);
+    const opposite=half.map(i=>size-1-i).reverse();
+    const columns=half.concat(opposite);
+    const targets=rows=>rows.flatMap(r=>columns.map(c=>r*size+c));
+    const top=targets(half),bottom=targets(opposite);
 
-  function random(previousSetup) {
-    const options = Array.isArray(previousSetup)
-      ? pairs.filter(pair => !pair.every(id => previousSetup.some(s => s.id === id && s.color === 1)))
-      : pairs;
-    const pool = options.length ? options : pairs;
-    const pair = pool[Math.floor(Math.random() * pool.length)];
+    // Sample the Cartesian product directly, skipping the current position.
+    const black=Array.isArray(previousSetup)?previousSetup.filter(s=>s.color===1).map(s=>s.id):[];
+    const a=top.findIndex(id=>black.includes(id)), b=bottom.findIndex(id=>black.includes(id));
+    const skip=a<0||b<0?-1:a*bottom.length+b;
+    let index=Math.floor(Math.random()*(top.length*bottom.length-(skip>=0?1:0)));
+    if(skip>=0&&index>=skip)index++;
+    const pair=[top[Math.floor(index/bottom.length)],bottom[index%bottom.length]];
     return pair.flatMap(id => [
       {id, color:1},
-      {id:id + 8 - 2*(id%9), color:2}
+      {id:id + size-1 - 2*(id%size), color:2}
     ]);
   }
 

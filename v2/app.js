@@ -21,10 +21,16 @@
   const resumable=()=>game&&game.phase!=='finished'&&(game.moves.length||game.config.setup?.length||game.clock);
   // Ordinary, randomized and terrain games are exclusive. Retain the last
   // shuffled stones and the edited board when previewing a different option.
-  let lastBoard=null, classicOpening=null;
+  let lastBoard=null, editingSize=false;
+  const sizesOffered=[9,13,19];
+  const openings=new Map();
+  function openingFor(size,shuffle=false){
+    if(shuffle||!openings.has(size))openings.set(size,O.random(openings.get(size),size));
+    return openings.get(size);
+  }
   function setPreset(key) {
-    const {komi,size,setup}=config;
-    if(setup)classicOpening=setup;
+    const {komi,size}=config;
+    editingSize=false;
     if(custom||preset!=='classic')lastBoard={config,preset,custom};
     if(key==='board'){
       if(lastBoard){
@@ -37,9 +43,10 @@
     const random=key==='random';
     preset=random?'classic':key;
     custom=false;
-    const n=random||![9,13,19].includes(size)?9:size;
+    const n=preset==='classic'||sizesOffered.includes(size)?size:9;
+    editingSize=!sizesOffered.includes(n);
     config={...O.preset(preset,n),komi};
-    if(random)config.setup=classicOpening||O.random();
+    if(random)config.setup=openingFor(n);
   }
   const glyphs={
     menu:'<circle cx="12" cy="7" r="5"/><circle cx="6.5" cy="16" r="5" fill="var(--panel)"/><circle cx="17.5" cy="16" r="5" fill="currentColor"/>',
@@ -83,7 +90,7 @@
     const mode=terrain?'board':random?'random':'classic';
     const options=[
       ['classic',L('Standard','普通开局'),L('Start with an empty board.','从空棋盘开始。'),'empty'],
-      ['random',L('Random opening','随机开局'),L('Shuffle four starting stones on 9 × 9.','在 9 路棋盘上随机摆放黑白各两子。'),'classic'],
+      ['random',L('Random opening','随机开局'),L('Shuffle four mirrored stones.','随机摆放黑白各两子，左右对称。'),'classic'],
       ['board',L('Custom board','自定义棋盘'),L('Terrain blocks points and connections.','地形会封住交点、截断连线。'),terrain&&preset==='river'?'river':'center']
     ];
     const rows=options.map(([key,label,detail,art])=>btn('preset',
@@ -97,10 +104,11 @@
       }).join('')}</div>
       <p class="layout-info">${custom?(config.mode==='triangle'?t('betaNote'):L('Use the board editor to draw or move terrain.','用棋盘编辑器绘制或移动地形。')):preset==='center'?L(`The mountain blocks ${center}. It gives no liberties.`,`孤峰封住天元 ${center}，不提供气。`):L('Stones cannot connect across the rivers.','溪流两侧的棋子无法跨河相连。')}</p>
       </div>`:'';
+    const other=custom||editingSize;
     const sizes=`<div class="selection"><div class="fieldname">${t('size')}</div>
-      <div class="segments sizes" role="group" aria-label="${t('size')}">${[9,13,19].map(n=>btn('size',n+' × '+n,!custom&&config.size===n?'selected':'',`data-value="${n}" aria-pressed="${!custom&&config.size===n}"`)).join('')}
-      ${btn('more',L('Other','其他路数'),custom?'selected':'','aria-pressed="'+custom+'"')}</div></div>`;
-    const advanced=`<div class="variant-row"><div class="segments variant">${['custom','triangle'].map(k=>btn('variant',k==='custom'?L('Square','方形'):L('Triangle','三角形'),config.mode===k?'selected':'','data-value="'+k+'"')).join('')}</div>
+      <div class="segments sizes" role="group" aria-label="${t('size')}">${sizesOffered.map(n=>btn('size',n+' × '+n,!other&&config.size===n?'selected':'',`data-value="${n}" aria-pressed="${!other&&config.size===n}"`)).join('')}
+      ${btn('more',L('Other','其他路数'),other?'selected':'','aria-pressed="'+other+'"')}</div></div>`;
+    const advanced=`<div class="variant-row"><div class="segments variant">${['custom','triangle'].map(k=>btn('variant',k==='custom'?L('Square','方形'):L('Triangle','三角形'),(config.mode==='triangle')===(k==='triangle')?'selected':'','data-value="'+k+'"')).join('')}</div>
         <label>${L('Lines','路数')} <input id="custom-size" type="number" min="5" max="25" step="1" value="${config.size}"></label></div>`;
     const reload=resumable();
     return `<main class="quick">
@@ -113,7 +121,7 @@
          <div class="mode-list" role="group" aria-labelledby="customization-title">${rows}</div>
          ${layouts}
        </section>
-       ${sizes}${custom?advanced:''}
+       ${sizes}${other?advanced:''}
        <div class="preferences">
        ${choice('time-control',L('Time','每方用时'),C.choices.map(n=>[n,n?n+L(' min each',' 分钟'):L('Untimed','不限时')]),minutes,'clock')}
        ${choice('komi',L('Komi','白棋贴目'),[0,5.5,6.5,7.5].map(n=>[n,n+L(' points',' 目')]),config.komi,'komi')}
@@ -139,16 +147,15 @@
     },1100);
     render();
   }
-  function selectSize(n){
+  function resizeBoard(n){
+    if(config.size===n)return;
     if(!custom&&preset!=='classic'){
       config={...O.preset(preset,n),komi:config.komi};
-      render();return;
+    }else{
+      config.size=n;
+      if(config.setup)config.setup=openingFor(n);
+      clamp();
     }
-    if(config.size===n)return;
-    if(config.setup)classicOpening=config.setup;
-    delete config.setup;
-    config.size=n;
-    clamp();render();
   }
   function compareView(){
     const pair=['classic','center'].map(key=>{
@@ -370,26 +377,31 @@
         setPreset(value);render();
         app.querySelector(`[data-action="preset"][data-value="${value}"]`)?.focus({preventScroll:true});
         break;
-      case 'shuffle':config.setup=O.random(config.setup);render();break;
+      case 'shuffle':config.setup=openingFor(config.size,true);render();break;
       case 'more':
         if(custom)setPreset('classic');
-        else {if(config.setup)classicOpening=config.setup;custom=true;config={...config,mode:'custom',regions:[]};delete config.setup;}
+        else if(preset==='classic')editingSize=true;
+        else {custom=true;config={...config,mode:'custom',regions:[]};}
         render();break;
-      case 'variant':config.mode=value;render();break;
+      case 'variant':
+        if(!custom&&value==='custom')break;
+        if(!custom){
+          editingSize=false;custom=true;config={...config,regions:[]};delete config.setup;
+        }
+        config.mode=value;render();break;
       case 'editor':{
         const layout={...config};delete layout.setup;
         editor=GoEditor.create({config:layout,lang,notify:toast,onApply(next){
-          if(config.setup)classicOpening=config.setup;
-          custom=true;config=next;delete config.setup;go('menu');toast(t('editorReady'));
+          editingSize=false;custom=true;config=next;delete config.setup;go('menu');toast(t('editorReady'));
         }});
         screen='editor';render();window.scrollTo(0,0);break;
       }
-      case 'size':selectSize(Number(value));break;
+      case 'size':editingSize=false;resizeBoard(Number(value));render();break;
       case 'hole':config.hole=value;render();break;
       case 'start':if(resumable())showDialog(t('replaceAsk'),`<p>${t('replaceBody')}</p>`,'confirmStart',t('confirmStart'));else begin();break;
       case 'confirmStart':begin();break;
       case 'load':C.settle(game);save();go('game');break;
-      case 'newGame':{const pending=config;config={...game.config};if(config.setup)config.setup=O.random(config.setup);begin(game.clock?.minutes??0);config=pending;}break;
+      case 'newGame':{const pending=config;config={...game.config};if(config.setup)config.setup=O.random(config.setup,config.size);begin(game.clock?.minutes??0);config=pending;}break;
       case 'pass':if(E.pass(game)){toast(`${colorName(3-game.turn)} ${t('passNotice')}`);update();}break;
       case 'undo':E.undo(game);update();break;
       case 'resign':showDialog(t('resignAsk'),`<p>${t('resignBody')}</p>`,'confirmResign',t('resign'));break;
@@ -428,16 +440,19 @@
     if(ev.target.id!=='custom-size')return;
     const value=Number(ev.target.value);
     if(!Number.isInteger(value)||value<5||value>25)return;
-    config.size=value;clamp();
+    resizeBoard(value);
     document.getElementById('preview-board').innerHTML=previewBoard();
-    document.querySelector('.preview-caption').innerHTML=`<span>${config.size} × ${config.size} · ${E.topology(config).active.filter(Boolean).length} ${t('activePoints')}</span>`;
+    if(!config.setup)document.querySelector('.preview-caption').innerHTML=`<span>${config.size} × ${config.size} · ${E.topology(config).active.filter(Boolean).length} ${t('activePoints')}</span>`;
   });
   document.addEventListener('change',ev=>{
     const {id,value,checked}=ev.target;
     if(id==='numbers'){numbers=checked;render();return;}
     if(id==='time-control'){minutes=Number(value);return;}
     if(id==='sound'){sound=checked;return;}
-    if(id==='custom-size')config.size=Math.max(5,Math.min(25,Math.round(Number(value)||13)));
+    if(id==='custom-size'){
+      ev.target.value=Math.max(5,Math.min(25,Math.round(Number(value)||config.size)));
+      ev.target.dispatchEvent(new Event('input',{bubbles:true}));return;
+    }
     else if(id==='cut-size')config.cutSize=Number(value);
     else if(id==='cut-depth')config.depth=Number(value);
     else if(id==='edge-side')config.edge=value;
@@ -472,7 +487,7 @@
       return g;
     }catch{return null;}
   }
-  config.setup=O.random();
+  config.setup=openingFor(config.size);
   game=restore(activeKey)??restore('interval-game-v1');
   archive=game?.phase==='finished'?game:restore(reviewKey);
   if(archive?.phase!=='finished')archive=null;
